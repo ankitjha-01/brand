@@ -84,10 +84,53 @@ services:
     networks:
       - rag-network
 
+  # SERVICE 4: AIRFLOW
+  airflow:
+    build:
+      context: ./airflow
+      dockerfile: Dockerfile
+    container_name: rag-airflow
+    user: "50000:0"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    env_file:
+      - .env
+
+    environment:
+      # Airflow-specific environment setup
+      - AIRFLOW_HOME=/opt/airflow
+      - PYTHONPATH=/opt/airflow/src
+      # Container hostnames for Airflow
+      - POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
+      - OLLAMA_HOST=${OLLAMA_HOST}
+
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - airflow_logs:/opt/airflow/logs
+      - ./airflow/plugins:/opt/airflow/plugins
+      - ./src:/opt/airflow/src
+
+    ports:
+      - "8080:8080"
+
+    # Command handled by entrypoint.sh
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    networks:
+      - rag-network
+
 # Volumes
 volumes:
   postgres_data:
   ollama_data:
+  airflow_logs:
 
 # Networks
 networks:

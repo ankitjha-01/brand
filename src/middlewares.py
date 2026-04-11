@@ -9,5 +9,5 @@ def log_request(method: str, path: str) -> None:
 
 
 def log_error(error: str, method: str, path: str) -> None:
-    """Simple error logging for Week 1."""
+    """Simple error logging"""
     logger.error(f"Error in {method} {path}: {error}")
