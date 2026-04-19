@@ -1,5 +1,5 @@
 from typing import List, Union
-from pydantic import field_validator
+from pydantic import field_validator, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class DefaultSettings(BaseSettings):
@@ -9,6 +9,36 @@ class DefaultSettings(BaseSettings):
         frozen=True,
         env_nested_delimiter="__",
     )
+
+
+class ArxivSettings(DefaultSettings):
+    """arXiv API client settings."""
+
+    base_url: str = "https://export.arxiv.org/api/query"
+    # Namespaces for XML parsing (XML to dict)
+    namespaces: dict = Field(
+        # Maps prefixes to full URLs
+        default={
+            "atom": "http://www.w3.org/2005/Atom",
+            "opensearch": "http://a9.com/-/spec/opensearch/1.1/",
+            "arxiv": "http://arxiv.org/schemas/atom",
+        }
+    )
+    pdf_cache_dir: str = "./data/arxiv_pdfs"
+    rate_limit_delay: float = 3.0  # seconds between requests
+    timeout_seconds: int = 30 # wait time for a response
+    max_results: int = 100 # max results in a single request
+    search_category: str = "cs.AI"
+
+
+class PDFParserSettings(DefaultSettings):
+    """PDF parser service settings."""
+
+    max_pages: int = 30
+    max_file_size_mb: int = 20
+    do_ocr: bool = False
+    max_timeout_sec: int = 60
+
 
 class Settings(DefaultSettings):
     # Application settings
@@ -31,6 +61,12 @@ class Settings(DefaultSettings):
     ollama_models: Union[str, List[str]]
     ollama_default_model: str
     ollama_timeout: int
+
+    # arXiv settings
+    arxiv: ArxivSettings = Field(default_factory=ArxivSettings)
+
+    # PDF parser settings
+    pdf_parser: PDFParserSettings = Field(default_factory=PDFParserSettings)
 
     @field_validator("ollama_models", mode="before")
     @classmethod

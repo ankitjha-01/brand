@@ -11,9 +11,11 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      opensearch:
+        condition: service_healthy
 
     healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')\""]
+      test: [ "CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')\"" ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -27,6 +29,8 @@ services:
     environment:
       - POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
       - OLLAMA_HOST=${OLLAMA_HOST}
+      - OPENSEARCH_HOST=${OPENSEARCH_HOST}
+      - ENVIRONMENT=${ENVIRONMENT}
 
     networks:
       - rag-network
@@ -51,7 +55,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
 
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}" ]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -74,7 +78,7 @@ services:
       - ollama_data:/root/.ollama
 
     healthcheck:
-      test: ["CMD", "ollama", "list"]
+      test: [ "CMD", "ollama", "list" ]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -118,11 +122,74 @@ services:
 
     # Command handled by entrypoint.sh
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      test: [ "CMD", "curl", "-f", "http://localhost:8080/health" ]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 120s
+
+    networks:
+      - rag-network
+
+  # SERVICE 5: OpenSearch
+  opensearch:
+    image: opensearchproject/opensearch:2.19.0
+    container_name: rag-opensearch
+
+    environment:
+      - discovery.type=single-node # run as single node cluster (no clustering)
+      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m # JVM heap: min=512MB, max=512MB
+      - DISABLE_SECURITY_PLUGIN=true # disable auth/security
+      - bootstrap.memory_lock=true # prevent swapping → keep data in RAM for performance
+
+    ports:
+      - "9200:9200" # REST API access
+      - "9600:9600" # internal metrics/monitoring port
+
+    ulimits:
+      # Required because bootstrap.memory_lock=true
+      # Setting memory limits to -1 (unlimited)
+      memlock:
+        soft: -1
+        hard: -1
+
+    volumes:
+      - opensearch_data:/usr/share/opensearch/data
+
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+    restart: unless-stopped
+    networks:
+      - rag-network
+
+  # SERVICE 6: OpenSearch Dashboards
+  opensearch-dashboards:
+    image: opensearchproject/opensearch-dashboards:2.19.0
+    container_name: rag-dashboards
+
+    ports:
+      - "5601:5601"
+
+    environment:
+      - OPENSEARCH_HOSTS=http://opensearch:9200
+      - DISABLE_SECURITY_DASHBOARDS_PLUGIN=true
+
+    depends_on:
+      - opensearch
+
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -f http://localhost:5601/api/status || exit 1" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+    restart: unless-stopped
     networks:
       - rag-network
 
@@ -131,8 +198,9 @@ volumes:
   postgres_data:
   ollama_data:
   airflow_logs:
+  opensearch_data:
 
-# Networks
+    # Networks
 networks:
   rag-network:
     driver: bridge

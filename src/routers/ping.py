@@ -2,7 +2,8 @@ from fastapi import APIRouter
 from sqlalchemy import text
 
 from ..dependencies import DatabaseDep, SettingsDep
-from ..schemas.health import HealthResponse, ServiceStatus
+from ..exceptions import OllamaConnectionError, OllamaException, OllamaTimeoutError
+from ..schemas.api.health import HealthResponse, ServiceStatus
 from ..services.ollama import OllamaClient
 
 router = APIRouter()
@@ -23,7 +24,7 @@ async def ping():
     tags=["Health"],
 )
 async def health_check(settings: SettingsDep, database: DatabaseDep) -> HealthResponse:
-    """ Comprehensive health check endpoint for monitoring and load balancer probes. """
+    """Comprehensive health check endpoint for monitoring and load balancer probes."""
     
     services = {}
     overall_status = "ok"
@@ -45,8 +46,17 @@ async def health_check(settings: SettingsDep, database: DatabaseDep) -> HealthRe
         services["ollama"] = ServiceStatus(status=ollama_health["status"], message=ollama_health["message"])
         if ollama_health["status"] != "healthy":
             overall_status = "degraded"
+    except OllamaConnectionError as e:
+        services["ollama"] = ServiceStatus(status="unhealthy", message=f"Cannot connect to Ollama: {str(e)}")
+        overall_status = "degraded"
+    except OllamaTimeoutError as e:
+        services["ollama"] = ServiceStatus(status="unhealthy", message=f"Ollama timeout: {str(e)}")
+        overall_status = "degraded"
+    except OllamaException as e:
+        services["ollama"] = ServiceStatus(status="unhealthy", message=f"Ollama error: {str(e)}")
+        overall_status = "degraded"
     except Exception as e:
-        services["ollama"] = ServiceStatus(status="unhealthy", message=f"Ollama check failed: {str(e)}")
+        services["ollama"] = ServiceStatus(status="unhealthy", message=f"Unexpected Ollama error: {str(e)}")
         overall_status = "degraded"
 
     return HealthResponse(

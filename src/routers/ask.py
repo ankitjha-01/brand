@@ -6,7 +6,7 @@ router = APIRouter()
 
 @router.post("/ask", response_model=AskResponse)
 async def ask_question(request: AskRequest) -> AskResponse:
-    """ Mock implementation for question answering endpoint. """
+    """Mock implementation for question answering endpoint."""
 
     # Mock response
     mock_sources = [

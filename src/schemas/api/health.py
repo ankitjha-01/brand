@@ -30,7 +30,7 @@ class HealthResponse(BaseModel):
                 "service_name": "rag-api",
                 "services": {
                     "database": {"status": "healthy", "message": "Connected successfully"},
-                    "pdf_parser": {"status": "healthy", "message": "Docling parser ready"},
+                    "pdf_parser": {"status": "healthy", "message": "PyMuPDF parser ready"},
                 },
             }
         }
