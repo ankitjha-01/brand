@@ -42,13 +42,13 @@ def check_services():
 
 # DAG configuration
 default_args = {
-    'owner': 'rag',
-    'depends_on_past': False,
-    'start_date': datetime(2024, 1, 1),
-    'email_on_failure': False,
-    'email_on_retry': False,
-    'retries': 1,
-    'retry_delay': timedelta(minutes=5),
+    "owner": "rag",
+    "depends_on_past": False,
+    "start_date": datetime(2026, 1, 1),
+    "email_on_failure": False,
+    "email_on_retry": False,
+    "retries": 1,
+    "retry_delay": timedelta(minutes=5),
 }
 
 # Create the DAG
@@ -56,7 +56,7 @@ dag = DAG(
     'db_connection_test',
     default_args=default_args,
     description='DB Connection Test DAG',
-    schedule=None,  # Manual trigger only (schedule parameter introduced in Airflow 2.4+)
+    schedule=None,
     catchup=False,
     tags=['testing'],
 )
