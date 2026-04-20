@@ -42,25 +42,25 @@ class PDFParserSettings(DefaultSettings):
 
 class Settings(DefaultSettings):
     # Application settings
-    app_version: str
-    debug: bool
-    environment: str
-    service_name: str
+    app_version: str = "0.1.0"
+    debug: bool = False
+    environment: str = "development"
+    service_name: str = "rag-api"
 
     # PostgreSQL configuration
     postgres_database_url: str
-    postgres_echo_sql: bool
-    postgres_pool_size: int
-    postgres_max_overflow: int
+    postgres_echo_sql: bool = False
+    postgres_pool_size: int = 20
+    postgres_max_overflow: int = 0
 
     # OpenSearch configuration
-    opensearch_host: str
+    opensearch_host: str = "http://opensearch:9200"
 
     # Ollama configuration
-    ollama_host: str
-    ollama_models: Union[str, List[str]]
-    ollama_default_model: str
-    ollama_timeout: int
+    ollama_host: str = "http://ollama:11434"
+    ollama_models: Union[str, List[str]] = Field(default=["qwen2.5:3b", "llama3.2:1b"])
+    ollama_default_model: str = "llama3.2:1b"
+    ollama_timeout: int = 300
 
     # arXiv settings
     arxiv: ArxivSettings = Field(default_factory=ArxivSettings)

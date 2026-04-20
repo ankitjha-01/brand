@@ -21,11 +21,6 @@ services:
       retries: 3
       start_period: 40s
 
-    # This tells Compose to load the .env file into the container's OS
-    # Because api needs a lot of variables from .env
-    env_file:
-      - .env
-
     environment:
       - POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
       - OLLAMA_HOST=${OLLAMA_HOST}
@@ -99,9 +94,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-
-    env_file:
-      - .env
 
     environment:
       # Airflow-specific environment setup
