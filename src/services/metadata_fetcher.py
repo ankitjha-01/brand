@@ -6,11 +6,13 @@ from typing import Any, Dict, List, Optional
 
 from dateutil import parser as date_parser
 from sqlalchemy.orm import Session
+from src.config import get_settings
 from src.exceptions import MetadataFetchingException, PipelineException
 from src.repositories.paper import PaperRepository
 from src.schemas.arxiv.paper import ArxivPaper, PaperCreate
 from src.schemas.pdf_parser.models import ArxivMetadata, ParsedPaper, PdfContent
 from src.services.arxiv.client import ArxivClient
+from src.services.opensearch.client import OpenSearchClient
 from src.services.pdf_parser.parser import PDFParserService
 
 logger = logging.getLogger(__name__)
@@ -31,15 +33,15 @@ class MetadataFetcher:
         self,
         arxiv_client: ArxivClient,
         pdf_parser: PDFParserService,
-        pdf_cache_dir: Optional[Path] = None,
-        max_concurrent_downloads: int = 5,
-        max_concurrent_parsing: int = 3,
+        opensearch_client: OpenSearchClient,
     ):
         self.arxiv_client = arxiv_client
         self.pdf_parser = pdf_parser
-        self.pdf_cache_dir = pdf_cache_dir or self.arxiv_client.pdf_cache_dir
-        self.max_concurrent_downloads = max_concurrent_downloads
-        self.max_concurrent_parsing = max_concurrent_parsing
+        self.opensearch_client = opensearch_client
+        self.settings = get_settings()
+        self.pdf_cache_dir = Path(self.settings.arxiv.pdf_cache_dir)
+        self.max_concurrent_downloads = self.settings.arxiv.max_concurrent_downloads
+        self.max_concurrent_parsing = self.settings.pdf_parser.max_concurrent_parsing
 
     async def fetch_and_process_papers(
         self,
@@ -49,6 +51,7 @@ class MetadataFetcher:
         process_pdfs: bool = True,
         store_to_db: bool = True,
         db_session: Optional[Session] = None,
+        index_to_opensearch: bool = False,
     ) -> Dict[str, Any]:
         """Fetch papers from arXiv, process PDFs, and store to database."""
 
@@ -57,6 +60,7 @@ class MetadataFetcher:
             "pdfs_downloaded": 0,
             "pdfs_parsed": 0,
             "papers_stored": 0,
+            "papers_indexed": 0,
             "errors": [],
             "processing_time": 0,
         }
@@ -91,6 +95,15 @@ class MetadataFetcher:
             elif store_to_db:
                 logger.warning("Database storage requested but no session provided")
                 results["errors"].append("Database session not provided for storage")
+
+            # Step 4: Index to OpenSearch if requested
+            if index_to_opensearch and self.opensearch_client:
+                logger.info("Step 4: Indexing papers to OpenSearch...")
+                indexed_count = self._index_papers_to_opensearch(papers, pdf_results.get("parsed_papers", {}))
+                results["papers_indexed"] = indexed_count
+            elif index_to_opensearch and not self.opensearch_client:
+                logger.warning("OpenSearch indexing requested but no client provided")
+                results["errors"].append("OpenSearch client not provided for indexing")
 
             # Calculate total processing time
             processing_time = (datetime.now() - start_time).total_seconds()
@@ -254,7 +267,6 @@ class MetadataFetcher:
         db_session: Session,
     ) -> int:
         """Store papers and parsed content to database with comprehensive content storage."""
-        
         paper_repo = PaperRepository(db_session)
         stored_count = 0
 
@@ -316,7 +328,6 @@ class MetadataFetcher:
 
     def _serialize_parsed_content(self, parsed_paper: ParsedPaper) -> Dict[str, Any]:
         """Serialize ParsedPaper content for database storage."""
-
         try: 
             pdf_content = parsed_paper.pdf_content
 
@@ -339,17 +350,57 @@ class MetadataFetcher:
             logger.error(f"Failed to serialize parsed content: {e}")
             return {"pdf_processed": False, "parser_metadata": {"error": str(e)}}
 
+    def _index_papers_to_opensearch(self, papers: List[ArxivPaper], parsed_papers: Dict[str, ParsedPaper]) -> int:
+        """Index papers to OpenSearch for full-text search."""
+        indexed_count = 0
+
+        for paper in papers:
+            try:
+                # Get parsed content if available
+                parsed_paper = parsed_papers.get(paper.arxiv_id)
+
+                # Prepare data for OpenSearch
+                opensearch_data = {
+                    "arxiv_id": paper.arxiv_id,
+                    "title": paper.title,
+                    "authors": paper.authors if isinstance(paper.authors, str) else ", ".join(paper.authors),
+                    "abstract": paper.abstract,
+                    "categories": paper.categories,
+                    "pdf_url": paper.pdf_url,
+                    "published_date": paper.published_date.isoformat()
+                    if hasattr(paper.published_date, "isoformat")
+                    else str(paper.published_date),
+                }
+
+                # Add parsed content if available
+                if parsed_paper and parsed_paper.pdf_content:
+                    max_text_size = self.settings.opensearch.max_text_size
+                    opensearch_data["raw_text"] = parsed_paper.pdf_content.raw_text[:max_text_size]
+                else:
+                    opensearch_data["raw_text"] = ""
+
+                # Index to OpenSearch
+                if self.opensearch_client.index_paper(opensearch_data):
+                    indexed_count += 1
+                    logger.debug(f"Indexed paper {paper.arxiv_id} to OpenSearch")
+                else:
+                    logger.warning(f"Failed to index paper {paper.arxiv_id} to OpenSearch")
+
+            except Exception as e:
+                logger.error(f"Error indexing paper {paper.arxiv_id} to OpenSearch: {e}")
+
+        logger.info(f"Indexed {indexed_count}/{len(papers)} papers to OpenSearch")
+        return indexed_count
+
 
 def make_metadata_fetcher(
     arxiv_client: ArxivClient,
     pdf_parser: PDFParserService,
-    pdf_cache_dir: Optional[Path] = None,
+    opensearch_client: OpenSearchClient,
 ) -> MetadataFetcher:
     """Factory function to create MetadataFetcher instance."""
     return MetadataFetcher(
         arxiv_client=arxiv_client,
         pdf_parser=pdf_parser,
-        pdf_cache_dir=pdf_cache_dir,
-        max_concurrent_downloads=5,
-        max_concurrent_parsing=3,
+        opensearch_client=opensearch_client,
     )

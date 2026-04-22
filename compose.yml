@@ -23,7 +23,7 @@ services:
 
     environment:
       - POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
-      - OLLAMA_HOST=${OLLAMA_HOST}
+      - OLLAMA__HOST=${OLLAMA__HOST}
       - OPENSEARCH_HOST=${OPENSEARCH_HOST}
       - ENVIRONMENT=${ENVIRONMENT}
 
@@ -101,7 +101,9 @@ services:
       - PYTHONPATH=/opt/airflow/src
       # Container hostnames for Airflow
       - POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
-      - OLLAMA_HOST=${OLLAMA_HOST}
+      - OLLAMA__HOST=${OLLAMA__HOST}
+      - OPENSEARCH_HOST=${OPENSEARCH_HOST}
+      - OLLAMA__HOST=${OLLAMA__HOST}
 
     volumes:
       - ./airflow/dags:/opt/airflow/dags
