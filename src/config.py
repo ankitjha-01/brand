@@ -1,6 +1,8 @@
+from enum import Enum
 from typing import List, Union
 from pydantic import field_validator, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
 
 class DefaultSettings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -31,13 +33,22 @@ class ArxivSettings(DefaultSettings):
     search_category: str = "cs.AI"
 
 
+class ParserBackend(str, Enum):
+    """Supported PDF parser backends."""
+
+    PYMUPDF = "pymupdf"
+    GROBID = "grobid"
+    
+
 class PDFParserSettings(DefaultSettings):
     """PDF parser service settings."""
 
+    parser_backend: ParserBackend = ParserBackend.GROBID
+    grobid_host: str = "http://grobid:8070"
     max_pages: int = 30
     max_file_size_mb: int = 20
     do_ocr: bool = False
-    max_timeout_sec: int = 60
+    max_timeout_sec: int = 60*5
 
 
 class Settings(DefaultSettings):

@@ -8,6 +8,7 @@ class ParserType(str, Enum):
     """PDF parser types."""
 
     PYMUPDF = "pymupdf"
+    GROBID = "grobid"
 
 
 class PaperSection(BaseModel):

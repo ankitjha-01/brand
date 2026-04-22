@@ -49,7 +49,7 @@ def setup_environment():
             logger.info("Database connection verified")
 
         logger.info(f"arXiv client ready: {arxiv_client.base_url}")
-        logger.info("PDF parser service ready (PyMuPDF cached)")
+        logger.info("PDF parser service ready")
 
         return {"status": "success", "message": "Environment setup completed"}
 
