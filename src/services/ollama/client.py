@@ -2,7 +2,7 @@ import logging
 from typing import Any, Dict, List, Optional
 
 import httpx
-from src.config import Settings
+from src.config import OllamaSettings
 from src.exceptions import OllamaConnectionError, OllamaException, OllamaTimeoutError
 
 logger = logging.getLogger(__name__)
@@ -11,9 +11,10 @@ logger = logging.getLogger(__name__)
 class OllamaClient:
     """Client for interacting with Ollama local LLM service."""
 
-    def __init__(self, settings: Settings):
-        self.base_url = settings.ollama_host
-        self.timeout = httpx.Timeout(30.0)
+    def __init__(self, settings: OllamaSettings):
+        self.settings = settings
+        self.base_url = self.settings.host
+        self.timeout = httpx.Timeout(self.settings.timeout)
 
     async def health_check(self) -> Dict[str, str]:
         try:

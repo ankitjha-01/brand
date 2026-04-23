@@ -23,7 +23,7 @@ services:
 
     environment:
       - POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
-      - OLLAMA_HOST=${OLLAMA_HOST}
+      - OLLAMA__HOST=${OLLAMA__HOST}
       - OPENSEARCH_HOST=${OPENSEARCH_HOST}
       - ENVIRONMENT=${ENVIRONMENT}
 
@@ -97,12 +97,11 @@ services:
       # Airflow-specific environment setup
       - AIRFLOW_HOME=/opt/airflow
       - PYTHONPATH=/opt/airflow/src
-      # Container hostnames for Airflow
       - POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
-      - OLLAMA_HOST=${OLLAMA_HOST}
-      # PDF parser config (passed through to PDFParserSettings via env_nested_delimiter)
-      - PDF_PARSER__PARSER_BACKEND=${PDF_PARSER__PARSER_BACKEND:-grobid}
-      - PDF_PARSER__GROBID_HOST=${PDF_PARSER__GROBID_HOST:-http://grobid:8070}
+      - OLLAMA_HOST=${OLLAMA__HOST}
+      - OPENSEARCH_HOST=${OPENSEARCH__HOST}
+      - PDF_PARSER__PARSER_BACKEND=${PDF_PARSER__PARSER_BACKEND}
+      - PDF_PARSER__GROBID_HOST=${PDF_PARSER__GROBID_HOST}
 
     volumes:
       - ./airflow/dags:/opt/airflow/dags

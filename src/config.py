@@ -1,61 +1,109 @@
+import os
+from pathlib import Path
+from typing import Literal
 from enum import Enum
-from typing import List, Union
-from pydantic import field_validator, Field
+
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+PROJECT_ROOT = Path(__file__).parent.parent
+ENV_FILE_PATH = PROJECT_ROOT / ".env"
 
-class DefaultSettings(BaseSettings):
+
+class BaseConfigSettings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=[".env", str(ENV_FILE_PATH)],
         extra="ignore",
         frozen=True,
         env_nested_delimiter="__",
+        case_sensitive=False,
     )
 
 
-class ArxivSettings(DefaultSettings):
+class ArxivSettings(BaseConfigSettings):
     """arXiv API client settings."""
+    model_config = SettingsConfigDict(
+        env_file=[".env", str(ENV_FILE_PATH)],
+        env_prefix="ARXIV__",
+        extra="ignore",
+        frozen=True,
+        case_sensitive=False,
+    )
 
     base_url: str = "https://export.arxiv.org/api/query"
-    # Namespaces for XML parsing (XML to dict)
-    namespaces: dict = Field(
-        # Maps prefixes to full URLs
-        default={
-            "atom": "http://www.w3.org/2005/Atom",
-            "opensearch": "http://a9.com/-/spec/opensearch/1.1/",
-            "arxiv": "http://arxiv.org/schemas/atom",
-        }
-    )
     pdf_cache_dir: str = "./data/arxiv_pdfs"
-    rate_limit_delay: float = 3.0  # seconds between requests
-    timeout_seconds: int = 30 # wait time for a response
-    max_results: int = 100 # max results in a single request
+    rate_limit_delay: float = 3.0
+    timeout_seconds: int = 30
+    max_results: int = 15
     search_category: str = "cs.AI"
+    download_max_retries: int = 3
+    download_retry_delay_base: float = 5.0
+    max_concurrent_downloads: int = 5
 
+    namespaces: dict = {
+        "atom": "http://www.w3.org/2005/Atom",
+        "opensearch": "http://a9.com/-/spec/opensearch/1.1/",
+        "arxiv": "http://arxiv.org/schemas/atom",
+    }
 
+      
 class ParserBackend(str, Enum):
     """Supported PDF parser backends."""
 
     PYMUPDF = "pymupdf"
     GROBID = "grobid"
-    
 
-class PDFParserSettings(DefaultSettings):
-    """PDF parser service settings."""
+
+class PDFParserSettings(BaseConfigSettings):
+    model_config = SettingsConfigDict(
+        env_file=[".env", str(ENV_FILE_PATH)],
+        env_prefix="PDF_PARSER__",
+        extra="ignore",
+        frozen=True,
+        case_sensitive=False,
+    )
 
     parser_backend: ParserBackend = ParserBackend.GROBID
     grobid_host: str = "http://grobid:8070"
     max_pages: int = 30
     max_file_size_mb: int = 20
     do_ocr: bool = False
-    max_timeout_sec: int = 60*5
+    max_timeout_sec: int = 60
+    max_concurrent_parsing: int = 3
 
 
-class Settings(DefaultSettings):
+class OpenSearchSettings(BaseConfigSettings):
+    model_config = SettingsConfigDict(
+        env_file=[".env", str(ENV_FILE_PATH)],
+        env_prefix="OPENSEARCH__",
+        extra="ignore",
+        frozen=True,
+        case_sensitive=False,
+    )
+
+    host: str = "http://opensearch:9200"
+    index_name: str = "arxiv-papers"
+    max_text_size: int = 1000000
+
+class OllamaSettings(BaseConfigSettings):
+    model_config = SettingsConfigDict(
+        env_file=[".env", str(ENV_FILE_PATH)],
+        env_prefix="OLLAMA__",
+        extra="ignore",
+        frozen=True,
+        case_sensitive=False,
+    )
+
+    host: str = "http://ollama:11434"
+    model: str = "llama3.2:1b"
+    timeout: int = 300
+
+
+class Settings(BaseConfigSettings):
     # Application settings
     app_version: str = "0.1.0"
     debug: bool = False
-    environment: str = "development"
+    environment: Literal["development", "staging", "production"] = "development"
     service_name: str = "rag-api"
 
     # PostgreSQL configuration
@@ -64,27 +112,17 @@ class Settings(DefaultSettings):
     postgres_pool_size: int = 20
     postgres_max_overflow: int = 0
 
-    # OpenSearch configuration
-    opensearch_host: str = "http://opensearch:9200"
-
-    # Ollama configuration
-    ollama_host: str = "http://ollama:11434"
-    ollama_models: Union[str, List[str]] = Field(default=["qwen2.5:3b", "llama3.2:1b"])
-    ollama_default_model: str = "llama3.2:1b"
-    ollama_timeout: int = 300
-
-    # arXiv settings
+    # microservices configuration
     arxiv: ArxivSettings = Field(default_factory=ArxivSettings)
-
-    # PDF parser settings
     pdf_parser: PDFParserSettings = Field(default_factory=PDFParserSettings)
+    opensearch: OpenSearchSettings = Field(default_factory=OpenSearchSettings)
+    ollama: OllamaSettings = Field(default_factory=OllamaSettings)
 
-    @field_validator("ollama_models", mode="before")
+    @field_validator("postgres_database_url")
     @classmethod
-    def parse_ollama_models(cls, v):
-        # Parse comma-separated string into list of models.
-        if isinstance(v, str):
-            return [model.strip() for model in v.split(",") if model.strip()]
+    def validate_database_url(cls, v: str) -> str:
+        if not (v.startswith("postgresql://") or v.startswith("postgresql+psycopg2://")):
+            raise ValueError("Database URL must start with 'postgresql://' or 'postgresql+psycopg2://'")
         return v
 
 
