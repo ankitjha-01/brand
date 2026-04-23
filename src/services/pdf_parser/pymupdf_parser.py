@@ -25,7 +25,7 @@ class PyMuPDFParser:
         self.max_pages = max_pages
         self.max_file_size_bytes = max_file_size_mb * 1024 * 1024
         self.do_ocr = do_ocr
-        self.max_timeout_sec = 120
+        self.max_timeout_sec = max_timeout_sec
 
     def _validate_pdf(self, pdf_path: Path) -> bool:
         """Comprehensive PDF validation including size and page limits."""

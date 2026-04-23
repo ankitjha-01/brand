@@ -63,7 +63,7 @@ def setup_environment():
             logger.warning("OpenSearch not healthy, indexing will be skipped")
 
         logger.info(f"arXiv client ready: {arxiv_client.base_url}")
-        logger.info("PDF parser service ready (PyMuPDF cached)")
+        logger.info("PDF parser service ready")
 
         return {"status": "success", "message": "Environment setup completed"}
 

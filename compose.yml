@@ -27,10 +27,9 @@ services:
       - OPENSEARCH_HOST=${OPENSEARCH_HOST}
       - ENVIRONMENT=${ENVIRONMENT}
 
+    restart: unless-stopped
     networks:
       - rag-network
-
-    restart: unless-stopped
 
   # SERVICE 2: PostgreSQL Database
   postgres:
@@ -56,10 +55,9 @@ services:
       retries: 10
       start_period: 30s
 
+    restart: unless-stopped
     networks:
       - rag-network
-
-    restart: unless-stopped
 
   # SERVICE 3: Ollama (LLM Server)
   ollama:
@@ -99,11 +97,11 @@ services:
       # Airflow-specific environment setup
       - AIRFLOW_HOME=/opt/airflow
       - PYTHONPATH=/opt/airflow/src
-      # Container hostnames for Airflow
       - POSTGRES_DATABASE_URL=${POSTGRES_DATABASE_URL}
-      - OLLAMA__HOST=${OLLAMA__HOST}
-      - OPENSEARCH_HOST=${OPENSEARCH_HOST}
-      - OLLAMA__HOST=${OLLAMA__HOST}
+      - OLLAMA_HOST=${OLLAMA__HOST}
+      - OPENSEARCH_HOST=${OPENSEARCH__HOST}
+      - PDF_PARSER__PARSER_BACKEND=${PDF_PARSER__PARSER_BACKEND}
+      - PDF_PARSER__GROBID_HOST=${PDF_PARSER__GROBID_HOST}
 
     volumes:
       - ./airflow/dags:/opt/airflow/dags
@@ -122,6 +120,7 @@ services:
       retries: 3
       start_period: 120s
 
+    restart: unless-stopped
     networks:
       - rag-network
 
@@ -182,6 +181,28 @@ services:
       timeout: 10s
       retries: 5
       start_period: 60s
+
+    restart: unless-stopped
+    networks:
+      - rag-network
+
+  # SERVICE 7: GROBID (Scientific PDF Parser)
+  grobid:
+    image: lfoppiano/grobid:0.8.1
+    container_name: rag-grobid
+
+    ports:
+      - "8070:8070"
+
+    environment:
+      - JAVA_OPTS=-Xms512m -Xmx2g
+
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8070 && echo -e 'GET /api/isalive HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 180s
 
     restart: unless-stopped
     networks:

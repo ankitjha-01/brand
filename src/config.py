@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from typing import Literal
+from enum import Enum
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -45,11 +46,12 @@ class ArxivSettings(BaseConfigSettings):
         "arxiv": "http://arxiv.org/schemas/atom",
     }
 
-    @field_validator("pdf_cache_dir")
-    @classmethod
-    def validate_cache_dir(cls, v: str) -> str:
-        os.makedirs(v, exist_ok=True)
-        return v
+      
+class ParserBackend(str, Enum):
+    """Supported PDF parser backends."""
+
+    PYMUPDF = "pymupdf"
+    GROBID = "grobid"
 
 
 class PDFParserSettings(BaseConfigSettings):
@@ -61,6 +63,8 @@ class PDFParserSettings(BaseConfigSettings):
         case_sensitive=False,
     )
 
+    parser_backend: ParserBackend = ParserBackend.GROBID
+    grobid_host: str = "http://grobid:8070"
     max_pages: int = 30
     max_file_size_mb: int = 20
     do_ocr: bool = False
