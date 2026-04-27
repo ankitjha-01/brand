@@ -130,7 +130,7 @@ def fetch_daily_papers(**context):
                 target_date=target_date,
                 max_results=None,
                 process_pdfs=True,
-                index_to_opensearch=False, # Changed: Don't index here, leave it for dedicated task
+                index_to_opensearch=False,  # Changed: Don't index here, leave it for dedicated task
             )
         )
 
@@ -312,7 +312,6 @@ def generate_daily_report(**context):
         logger.info(f"Total in index: {report['opensearch']['total_documents_in_index']}")
         logger.info(f"OpenSearch status: {report['opensearch']['status']}")
         logger.info("=== END REPORT ===")
-
 
         return report
 

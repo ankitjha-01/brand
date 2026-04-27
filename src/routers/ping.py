@@ -2,7 +2,6 @@ from fastapi import APIRouter
 from sqlalchemy import text
 
 from ..dependencies import DatabaseDep, OpenSearchDep, SettingsDep
-from ..exceptions import OllamaConnectionError, OllamaException, OllamaTimeoutError
 from ..schemas.api.health import HealthResponse, ServiceStatus
 from ..services.ollama import OllamaClient
 
@@ -18,7 +17,7 @@ async def ping():
 @router.get("/health", response_model=HealthResponse, tags=["Health"])
 async def health_check(settings: SettingsDep, database: DatabaseDep, opensearch_client: OpenSearchDep) -> HealthResponse:
     """Comprehensive health check endpoint for monitoring and load balancer probes."""
-    
+
     services = {}
     overall_status = "ok"
 

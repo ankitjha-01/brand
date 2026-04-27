@@ -73,6 +73,7 @@ class PipelineException(MetadataFetchingException):
 class LLMException(Exception):
     """Base exception for LLM-related errors."""
 
+
 class OllamaException(LLMException):
     """Exception raised for Ollama service errors."""
 

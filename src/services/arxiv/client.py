@@ -53,7 +53,6 @@ class ArxivClient:
     def search_category(self) -> str:
         return self._settings.search_category
 
-
     async def fetch_papers(
         self,
         max_results: Optional[int] = None,
@@ -63,9 +62,8 @@ class ArxivClient:
         from_date: Optional[str] = None,
         to_date: Optional[str] = None,
     ) -> List[ArxivPaper]:
-
         """Fetch papers from arXiv for the configured category."""
-        
+
         if max_results is None:
             max_results = self.max_results
 
@@ -122,7 +120,6 @@ class ArxivClient:
             logger.error(f"Failed to fetch papers from arXiv: {e}")
             raise ArxivAPIException(f"Unexpected error fetching papers from arXiv: {e}")
 
-
     async def fetch_papers_with_query(
         self,
         search_query: str,
@@ -131,7 +128,6 @@ class ArxivClient:
         sort_by: str = "submittedDate",
         sort_order: str = "descending",
     ) -> List[ArxivPaper]:
-
         """Fetch papers from arXiv using a custom search query."""
 
         if max_results is None:
@@ -145,7 +141,7 @@ class ArxivClient:
             "sortOrder": sort_order,
         }
 
-        safe = ":+[]*" 
+        safe = ":+[]*"
         url = f"{self.base_url}?{urlencode(params, quote_via=quote, safe=safe)}"
 
         try:
@@ -177,9 +173,7 @@ class ArxivClient:
             logger.error(f"Failed to fetch papers from arXiv: {e}")
             raise ArxivAPIException(f"Unexpected error fetching papers from arXiv: {e}")
 
-
     async def fetch_paper_by_id(self, arxiv_id: str) -> Optional[ArxivPaper]:
-
         """Fetch a single paper from arXiv by its arXiv ID."""
 
         # Clean the arXiv ID (e.g., "2507.17748v1" -> "2507.17748)
@@ -213,9 +207,7 @@ class ArxivClient:
             logger.error(f"Failed to fetch paper {arxiv_id} from arXiv: {e}")
             raise ArxivAPIException(f"Unexpected error fetching paper {arxiv_id} from arXiv: {e}")
 
-
     def _parse_response(self, xml_data: str) -> List[ArxivPaper]:
-
         """Parse arXiv API XML response into ArxivPaper objects."""
 
         try:
@@ -237,9 +229,7 @@ class ArxivClient:
             logger.error(f"Unexpected error parsing arXiv response: {e}")
             raise ArxivParseError(f"Unexpected error parsing arXiv response: {e}")
 
-
     def _parse_single_entry(self, entry: ET.Element) -> Optional[ArxivPaper]:
-        
         """Parse a single entry from arXiv XML response."""
 
         try:
@@ -268,7 +258,6 @@ class ArxivClient:
         except Exception as e:
             logger.error(f"Failed to parse entry: {e}")
             return None
-
 
     # Helper methods to extract data from XML
     def _get_text(self, element: ET.Element, path: str, clean_newlines: bool = False) -> str:
@@ -312,10 +301,8 @@ class ArxivClient:
                 return url
         return ""
 
-
     # PDF downloading and caching
     async def download_pdf(self, paper: ArxivPaper, force_download: bool = False) -> Optional[Path]:
-        
         """Download PDF for a given paper to local cache."""
 
         if not paper.pdf_url:
@@ -372,7 +359,7 @@ class ArxivClient:
                     raise PDFDownloadTimeoutError(f"PDF download timed out after {max_retries} attempts: {e}")
             except httpx.HTTPError as e:
                 if attempt < max_retries - 1:
-                    wait_time = 5 * (attempt + 1) 
+                    wait_time = 5 * (attempt + 1)
                     logger.warning(f"Download failed (attempt {attempt + 1}/{max_retries}): {e}")
                     logger.info(f"Retrying in {wait_time}s...")
                     await asyncio.sleep(wait_time)

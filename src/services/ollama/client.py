@@ -6,7 +6,7 @@ from src.config import OllamaSettings
 from src.exceptions import OllamaConnectionError, OllamaException, OllamaTimeoutError
 
 logger = logging.getLogger(__name__)
- 
+
 
 class OllamaClient:
     """Client for interacting with Ollama local LLM service."""

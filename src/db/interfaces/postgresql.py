@@ -7,7 +7,6 @@ from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import Session, sessionmaker
-
 from src.db.interfaces.base import BaseDatabase
 
 logger = logging.getLogger(__name__)
@@ -22,7 +21,7 @@ class PostgreSQLSettings(BaseSettings):
     pool_size: int
     max_overflow: int
 
-    class Config: 
+    class Config:
         env_prefix = "POSTGRES_"
 
 
@@ -38,9 +37,8 @@ class PostgreSQLDatabase(BaseDatabase):
         """Initialize the database connection."""
         try:
             # Log connection attempt
-            logger.info(
-                f"Attempting to connect to PostgreSQL at: {self.config.database_url.split('@')[1] if '@' in self.config.database_url else 'localhost'}"
-            )
+            db_host = self.config.database_url.split("@")[1] if "@" in self.config.database_url else "localhost"
+            logger.info(f"Attempting to connect to PostgreSQL at: {db_host}")
 
             self.engine = create_engine(
                 self.config.database_url,

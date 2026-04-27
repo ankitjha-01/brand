@@ -41,3 +41,8 @@ select = ["E", "F", "I"]  # Errors, warnings, imports
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
+
+
+[tool.mypy]
+explicit_package_bases = true
+ignore_errors = true

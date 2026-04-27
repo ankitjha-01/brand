@@ -10,7 +10,7 @@ from src.config import get_settings
 from src.exceptions import MetadataFetchingException, PipelineException
 from src.repositories.paper import PaperRepository
 from src.schemas.arxiv.paper import ArxivPaper, PaperCreate
-from src.schemas.pdf_parser.models import ArxivMetadata, ParsedPaper, PdfContent
+from src.schemas.pdf_parser.models import ArxivMetadata, ParsedPaper
 from src.services.arxiv.client import ArxivClient
 from src.services.opensearch.client import OpenSearchClient
 from src.services.pdf_parser.parser import PDFParserService
@@ -111,7 +111,9 @@ class MetadataFetcher:
 
             # Simple logging summary
             logger.info(
-                f"Pipeline completed in {processing_time:.1f}s: {results['papers_fetched']} papers, {results['pdfs_downloaded']} PDFs, {len(results['errors'])} errors"
+                f"Pipeline completed in {processing_time:.1f}s: "
+                f"{results['papers_fetched']} papers, {results['pdfs_downloaded']} PDFs, "
+                f"{len(results['errors'])} errors"
             )
 
             if results["errors"]:
@@ -293,15 +295,13 @@ class MetadataFetcher:
                 if parsed_paper:
                     parsed_content = self._serialize_parsed_content(parsed_paper)
                     paper_data.update(parsed_content)
-                    logger.debug(
-                        f"Storing paper {paper.arxiv_id} with parsed content ({len(parsed_content.get('raw_text', '')) if parsed_content.get('raw_text') else 0} chars)"
-                    )
+                    chars_len = len(parsed_content.get("raw_text", "")) if parsed_content.get("raw_text") else 0
+                    logger.debug(f"Storing paper {paper.arxiv_id} with parsed content ({chars_len} chars)")
                 else:
                     # No parsed content - just store metadata
-                    paper_data.update({
-                        "pdf_processed": False,
-                        "parser_metadata": {"note": "PDF processing not available or failed"}
-                    })
+                    paper_data.update(
+                        {"pdf_processed": False, "parser_metadata": {"note": "PDF processing not available or failed"}}
+                    )
                     logger.debug(f"Storing paper {paper.arxiv_id} with metadata only")
 
                 paper_create = PaperCreate(**paper_data)
@@ -328,7 +328,7 @@ class MetadataFetcher:
 
     def _serialize_parsed_content(self, parsed_paper: ParsedPaper) -> Dict[str, Any]:
         """Serialize ParsedPaper content for database storage."""
-        try: 
+        try:
             pdf_content = parsed_paper.pdf_content
 
             # Serialize sections

@@ -1,11 +1,11 @@
 import asyncio
 import logging
+import re
 from pathlib import Path
 from typing import Optional
 
-import re
-import pypdfium2 as pdfium
 import pymupdf4llm
+import pypdfium2 as pdfium
 from src.exceptions import PDFParsingException, PDFValidationError
 from src.schemas.pdf_parser.models import PaperSection, ParserType, PdfContent
 
@@ -38,12 +38,10 @@ class PyMuPDFParser:
             # Check file size limit
             file_size = pdf_path.stat().st_size
             if file_size > self.max_file_size_bytes:
-                logger.warning(
-                    f"PDF file size ({file_size / 1024 / 1024:.1f}MB) exceeds limit ({self.max_file_size_bytes / 1024 / 1024:.1f}MB), skipping processing"
-                )
-                raise PDFValidationError(
-                    f"PDF file too large: {file_size / 1024 / 1024:.1f}MB > {self.max_file_size_bytes / 1024 / 1024:.1f}MB"
-                )
+                size_mb = file_size / 1024 / 1024
+                max_mb = self.max_file_size_bytes / 1024 / 1024
+                logger.warning(f"PDF file size ({size_mb:.1f}MB) exceeds limit ({max_mb:.1f}MB), skipping processing")
+                raise PDFValidationError(f"PDF file too large: {size_mb:.1f}MB > {max_mb:.1f}MB")
 
             # Check if file starts with PDF header
             with open(pdf_path, "rb") as f:
@@ -59,7 +57,8 @@ class PyMuPDFParser:
 
             if actual_pages > self.max_pages:
                 logger.warning(
-                    f"PDF has {actual_pages} pages, exceeding limit of {self.max_pages} pages. Skipping processing to avoid performance issues."
+                    f"PDF has {actual_pages} pages, exceeding limit of {self.max_pages} pages. "
+                    "Skipping processing to avoid performance issues."
                 )
                 raise PDFValidationError(f"PDF has too many pages: {actual_pages} > {self.max_pages}")
 
@@ -80,13 +79,8 @@ class PyMuPDFParser:
             # TO-DO: Optimise it.
             def _do_parse():
                 # Convert PDF to Markdown, disabling OCR and images for speed
-                raw_text = pymupdf4llm.to_markdown(
-                    str(pdf_path),
-                    page_chunks=False,
-                    use_ocr=self.do_ocr,
-                    ignore_images=True
-                )
-                
+                raw_text = pymupdf4llm.to_markdown(str(pdf_path), page_chunks=False, use_ocr=self.do_ocr, ignore_images=True)
+
                 # Parse markdown into sections by splitting on headings
                 sections = []
                 current_title = "Introduction"
@@ -103,11 +97,11 @@ class PyMuPDFParser:
                         content = "\n".join(current_content).strip()
                         if content:
                             sections.append(PaperSection(title=current_title, content=content, level=current_level))
-                        
+
                         # Calculate heading level based on number of '#'
                         heading_level = len(stripped) - len(stripped.lstrip("#"))
                         current_level = heading_level
-                        
+
                         raw_title = stripped.lstrip("#").strip()
                         clean_title = clean_md_pattern.sub("", raw_title).strip()
                         current_title = clean_title or "Untitled"
@@ -120,7 +114,7 @@ class PyMuPDFParser:
                     sections.append(PaperSection(title=current_title, content=content, level=current_level))
 
                 return sections, raw_text
-    
+
             # Offload PyMuPDF work to a separate OS thread so the async event loop isn't blocked.
             try:
                 sections, raw_text = await asyncio.wait_for(
@@ -128,9 +122,7 @@ class PyMuPDFParser:
                     timeout=self.max_timeout_sec,
                 )
             except asyncio.TimeoutError:
-                raise PDFParsingException(
-                    f"PDF conversion timed out after {self.max_timeout_sec}s: {pdf_path.name}"
-                )
+                raise PDFParsingException(f"PDF conversion timed out after {self.max_timeout_sec}s: {pdf_path.name}")
 
             return PdfContent(
                 sections=sections,
@@ -155,7 +147,7 @@ class PyMuPDFParser:
             else:
                 # Re-raise other validation errors (corrupted files, etc.)
                 raise
-            
+
         except Exception as e:
             logger.error(f"Failed to parse PDF with PyMuPDF: {e}")
             logger.error(f"PDF path: {pdf_path}")
@@ -176,6 +168,8 @@ class PyMuPDFParser:
                 raise PDFParsingException(f"Out of memory processing PDF: {pdf_path}")
             elif "max_num_pages" in error_msg or "page" in error_msg:
                 logger.error(f"PDF processing issue likely related to page limits (current limit: {self.max_pages} pages)")
-                raise PDFParsingException(f"PDF processing failed, possibly due to page limit ({self.max_pages} pages). Error: {e}")
+                raise PDFParsingException(
+                    f"PDF processing failed, possibly due to page limit ({self.max_pages} pages). Error: {e}"
+                )
             else:
                 raise PDFParsingException(f"Failed to parse PDF with PyMuPDF: {e}")

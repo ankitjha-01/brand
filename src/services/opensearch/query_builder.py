@@ -113,12 +113,7 @@ class PaperQueryBuilder:
                     "fragment_size": 0,  # Return entire field
                     "number_of_fragments": 0,
                 },
-                "abstract": {
-                    "fragment_size": 150,
-                    "number_of_fragments": 3,
-                    "pre_tags": ["<mark>"],
-                    "post_tags": ["</mark>"]
-                },
+                "abstract": {"fragment_size": 150, "number_of_fragments": 3, "pre_tags": ["<mark>"], "post_tags": ["</mark>"]},
                 "authors": {
                     "fragment_size": 0,  # Return entire field
                     "number_of_fragments": 0,
@@ -133,7 +128,6 @@ class PaperQueryBuilder:
         # sort by publication date only if latest_papers is requested or query is empty
         if self.latest_papers or not self.query.strip():
             return [{"published_date": {"order": "desc"}}, "_score"]
-        
+
         # For text queries, use relevance scoring (no explicit sort)
         return None
-

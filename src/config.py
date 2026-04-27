@@ -22,6 +22,7 @@ class BaseConfigSettings(BaseSettings):
 
 class ArxivSettings(BaseConfigSettings):
     """arXiv API client settings."""
+
     model_config = SettingsConfigDict(
         env_file=[".env", str(ENV_FILE_PATH)],
         env_prefix="ARXIV__",
@@ -84,6 +85,7 @@ class OpenSearchSettings(BaseConfigSettings):
     host: str = "http://opensearch:9200"
     index_name: str = "arxiv-papers"
     max_text_size: int = 1000000
+
 
 class OllamaSettings(BaseConfigSettings):
     model_config = SettingsConfigDict(

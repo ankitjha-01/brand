@@ -54,7 +54,6 @@ async def lifespan(app: FastAPI):
     else:
         logger.warning("OpenSearch connection failed - search features will be limited")
 
-
     logger.info("Services initialized: arXiv API client, PDF parser, OpenSearch")
 
     logger.info("API ready")

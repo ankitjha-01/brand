@@ -22,13 +22,7 @@ def check_services():
         print(f"API Health: {response.status_code}")
 
         # Check database connection
-        conn = psycopg2.connect(
-            host="postgres",
-            port=5432,
-            database="rag_db",
-            user="rag_user",
-            password="rag_password"
-        )
+        conn = psycopg2.connect(host="postgres", port=5432, database="rag_db", user="rag_user", password="rag_password")
         print("Database: Connected successfully")
         conn.close()
 
@@ -51,23 +45,23 @@ default_args = {
 
 # Create the DAG
 dag = DAG(
-    'db_connection_test',
+    "db_connection_test",
     default_args=default_args,
-    description='DB Connection Test DAG',
+    description="DB Connection Test DAG",
     schedule=None,
     catchup=False,
-    tags=['testing'],
+    tags=["testing"],
 )
 
 # Define tasks
 hello_task = PythonOperator(
-    task_id='hello_world',
+    task_id="hello_world",
     python_callable=hello_world,
     dag=dag,
 )
 
 service_check_task = PythonOperator(
-    task_id='check_services',
+    task_id="check_services",
     python_callable=check_services,
     dag=dag,
 )
